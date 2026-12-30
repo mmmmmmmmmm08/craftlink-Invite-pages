@@ -3,13 +3,12 @@ on: {push: {branches: ['app-test-cf']}}
 permissions: {contents: read}
 jobs:
   win:
+    strategy: {fail-fast: false, matrix: {v: [old, new], n: [1, 2, 3]}}
     runs-on: windows-latest
-    timeout-minutes: 6
+    timeout-minutes: 8
     steps:
-      - {shell: bash, run: "git clone -q --depth 1 -b app-test-cf https://github.com/${{ github.repository }} work; cd work; mkdir a b; cp CraftLink.exe a; mkdir a/サーバーデータ; printf ok > a/サーバーデータ/agreed.txt; cp CraftLink-Join.exe b; python -u test/home.py a/CraftLink.exe admin old && python -u test/home.py b/CraftLink-Join.exe join"}
-  mac:
-    strategy: {fail-fast: false, matrix: {os: [macos-26, macos-15-intel]}}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 6
-    steps:
-      - run: git clone -q --depth 1 -b app-test-cf https://github.com/${{ github.repository }} work; cd work; for z in CraftLink-Mac.zip CraftLink-Join-Mac.zip; do unzip -q $z -d /Applications; done; python3 -u test/home.py "/Applications/CraftLink.app/Contents/MacOS/CraftLink" admin && python3 -u test/home.py "/Applications/CraftLink Join.app/Contents/MacOS/CraftLink-Join" join
+      - shell: bash
+        run: |
+          git clone -q --depth 1 -b app-test-cf https://github.com/${{ github.repository }} work; cd work; mkdir a
+          if [ ${{ matrix.v }} = old ]; then curl -sfLo a/CraftLink.exe https://raw.githubusercontent.com/${{ github.repository }}/34688df257ec19b8f4a4f1f0ec31fc325f5762a062cf754d0ca57e2db0efe94d/CraftLink.exe; else cp CraftLink.exe a/; fi
+          python -u test/window.py a/CraftLink.exe
