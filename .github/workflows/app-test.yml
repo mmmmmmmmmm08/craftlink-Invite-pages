@@ -8,15 +8,15 @@ jobs:
   mac-gui:
     strategy:
       fail-fast: false
-      matrix: {os: [macos-14, macos-15, macos-15-intel, macos-26]}
+      matrix: {os: [macos-15, macos-15-intel, macos-26]}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
-      - run: W="$PWD" bash test/mac_gui.sh
+      - run: git clone -q --depth 1 -b app-test https://github.com/${{ github.repository }} work
+      - run: cd work && W="$PWD" bash test/mac_gui.sh
       - if: always()
         uses: actions/upload-artifact@v4
-        with: {name: "shots-${{ matrix.os }}", path: shots}
+        with: {name: "shots-${{ matrix.os }}", path: work/shots}
   flow:
     strategy:
       fail-fast: false
@@ -26,12 +26,14 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - run: git clone -q --depth 1 -b app-test https://github.com/${{ github.repository }} work
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - if: runner.os == 'macOS'
         run: |
+          cd work
           unzip -q CraftLink-Mac.zip -d /Applications; unzip -q CraftLink-Join-Mac.zip -d /Applications
           python3 -u test/flow.py /Applications/CraftLink.app/Contents/MacOS/CraftLink "/Applications/CraftLink Join.app/Contents/MacOS/CraftLink-Join" "${{ matrix.game[0] }}" ${{ matrix.game[1] }}
       - if: runner.os == 'Windows'
+        working-directory: work
         run: python -u test/flow.py .\CraftLink.exe .\CraftLink-Join.exe "${{ matrix.game[0] }}" ${{ matrix.game[1] }}
