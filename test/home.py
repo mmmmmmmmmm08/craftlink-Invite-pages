@@ -14,10 +14,11 @@ assert u, t[-500:]
 h = urllib.request.urlopen(u, timeout=10).read().decode(); T = re.search(r'T="([0-9a-f]+)"', h)[1]
 def api(p):
     c = http.client.HTTPConnection(u.split("/")[2], timeout=60); c.request("POST", p, b"{}", {"X-Token": T}); r = c.getresponse(); b = json.loads(r.read()); assert r.status == 200, (p, b); return b
-s = api("/update-check"); print(s); assert s["version"] == "1.4.0" and s["message"] == "最新の版を使っています"
+s = api("/update-check"); print(s); assert s["version"] == "1.4.1" and s["message"] == "最新の版を使っています"
 assert h.count("upd-box") >= (3 if admin else 2)
 if admin:
     assert '<section id="home"' in h
+    g = api("/guide"); assert "使用許諾契約書" in g["license"] and "id=\"lic\"" in h; print("契約書 OK")
     r = api("/spec"); print(json.dumps(r, ensure_ascii=False)); assert all(x["level"] != "unknown" for x in r)
     print(api("/diagnose")); 
 print("OK", sys.argv[1]); api("/quit"); time.sleep(3); os._exit(0)
