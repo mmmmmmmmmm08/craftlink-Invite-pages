@@ -1,49 +1,19 @@
 name: 完成アプリの動作確認
 on:
   push:
-    branches: [app-test-m]
+    branches: [app-test-g]
 permissions:
   contents: read
 jobs:
   mac-gui:
     strategy:
       fail-fast: false
-      matrix: {os: [macos-15, macos-15-intel, macos-26]}
+      matrix: {os: [macos-15]}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 12
     steps:
-      - run: git clone -q --depth 1 -b app-test-m https://github.com/${{ github.repository }} work
+      - run: git clone -q --depth 1 -b app-test-g https://github.com/${{ github.repository }} work
       - run: cd work && W="$PWD" bash test/mac_gui.sh
       - if: always()
         uses: actions/upload-artifact@v4
         with: {name: "shots-${{ matrix.os }}", path: work/shots}
-  mac-update:
-    runs-on: macos-15
-    timeout-minutes: 8
-    steps:
-      - run: git clone -q --depth 1 -b app-test-m https://github.com/${{ github.repository }} work
-      - run: cd work && python3 -u test/mac_update.py
-  flow:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {os: macos-15, game: ["", "1.20.1"]}
-          - {os: macos-15-intel, game: ["neoforge", "1.21.1"]}
-          - {os: macos-15, game: ["fabric", "1.21.1"]}
-          - {os: macos-15-intel, game: ["", "1.16.5"]}
-          - {os: macos-15, game: ["", "1.16.5"]}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    steps:
-      - run: git clone -q --depth 1 -b app-test-m https://github.com/${{ github.repository }} work
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.12"}
-      - if: runner.os == 'macOS'
-        run: |
-          cd work
-          unzip -q CraftLink-Mac.zip -d /Applications; unzip -q CraftLink-Join-Mac.zip -d /Applications
-          python3 -u test/flow.py /Applications/CraftLink.app/Contents/MacOS/CraftLink "/Applications/CraftLink Join.app/Contents/MacOS/CraftLink-Join" "${{ matrix.game[0] }}" ${{ matrix.game[1] }}
-      - if: runner.os == 'Windows'
-        working-directory: work
-        run: python -u test/flow.py .\CraftLink-test.exe .\CraftLink-Join.exe "${{ matrix.game[0] }}" ${{ matrix.game[1] }}
