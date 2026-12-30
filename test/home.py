@@ -14,7 +14,7 @@ assert u, t[-500:]
 h = urllib.request.urlopen(u, timeout=10).read().decode(); T = re.search(r'T="([0-9a-f]+)"', h)[1]
 def api(p):
     c = http.client.HTTPConnection(u.split("/")[2], timeout=60); c.request("POST", p, b"{}", {"X-Token": T}); r = c.getresponse(); b = json.loads(r.read()); assert r.status == 200, (p, b); return b
-s = api("/update-check"); print(s); assert s["version"] == "1.4.2" and s["message"] == "最新の版を使っています"
+s = api("/update-check"); print(s); assert s["version"] == "1.4.3" and s["message"] == "最新の版を使っています"
 assert h.count("upd-box") >= (3 if admin else 2)
 if admin:
     assert '<section id="home"' in h
@@ -24,4 +24,8 @@ if admin:
         api("/agree"); st = api("/state"); assert st["agreed"] and not st["reagree"]; print("もう一度の同意 OK")
     r = api("/spec"); print(json.dumps(r, ensure_ascii=False)); assert all(x["level"] != "unknown" for x in r)
     print(api("/diagnose")); 
+if not admin:
+    assert not api("/status")["agreed"] and "第10条" in api("/terms")["license"] and 'id="terms"' in h
+    c = http.client.HTTPConnection(u.split("/")[2]); c.request("POST", "/play", b"{}", {"X-Token": T}); assert c.getresponse().status == 400
+    api("/agree"); assert api("/status")["agreed"]; print("友達用の同意 OK")
 print("OK", sys.argv[1]); api("/quit"); time.sleep(3); os._exit(0)
