@@ -19,17 +19,18 @@ def api(u, p):
 AG = sys.argv[1] == "agree"
 for n in (["CraftLink-Join.exe"] if len(sys.argv) > 2 else []) + ["CraftLink.exe"]:
     d = os.path.abspath("t-" + n); os.mkdir(d); f = os.path.join(d, n); open(f, "wb").write(open("old/" + n, "rb").read())
-    seen = urls(); subprocess.Popen([f], cwd=d); u = new(seen); s = api(u, "/update-state"); assert s["version"] == "1.4.1", s
+    seen = urls(); subprocess.Popen([f], cwd=d); u = new(seen); s = api(u, "/update-state"); assert s["version"] == "1.4.2", s
     if n == "CraftLink.exe" and AG: api(u, "/agree"); assert api(u, "/state")["agreed"]
-    s = api(u, "/update-check"); print(n, "1.4.1 →", s["next"], s["notes"][:30]); assert s["next"] == "1.4.2"
+    s = api(u, "/update-check"); print(n, "1.4.2 →", s["next"], s["notes"][:30]); assert s["next"] == "1.4.3"
     seen = urls(); api(u, "/update-go")
     v = None
     for _ in range(90):
         time.sleep(1)
         try: print(api(u, "/update-state")["message"])
         except OSError: print("前の版が終わった", time.strftime("%H:%M:%S")); break
-    v = new(seen); s = api(v, "/update-state"); print(n, s); assert s["version"] == "1.4.2" and not s["note"]
+    v = new(seen); s = api(v, "/update-state"); print(n, s); assert s["version"] == "1.4.3" and not s["note"]
     if n == "CraftLink.exe" and AG:
-        t = api(v, "/state"); assert not t["agreed"] and t["reagree"]; print("更新のあと、もう一度の同意 OK")
+        t = api(v, "/state"); assert t["agreed"]; print("同意済みの管理者には再び聞かない OK")
+    if n != "CraftLink.exe": assert not api(v, "/status")["agreed"]; print("友達には同意画面が出る OK")
     print("OK", n, flush=True); api(v, "/quit"); time.sleep(4)
 print("すべてOK"); os._exit(0)

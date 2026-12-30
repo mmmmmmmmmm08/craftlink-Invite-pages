@@ -1,25 +1,22 @@
 name: app-test
 on: {push: {branches: ['app-test-cf']}}
 permissions: {contents: read}
+env: {OLD: "https://raw.githubusercontent.com/${{ github.repository }}/34688df257ec19b8f4a4f1f0ec31fc325f5762a062cf754d0ca57e2db0efe94d"}
 jobs:
   win:
+    strategy: {fail-fast: false, matrix: {n: [1, 2, 3, 4]}}
     runs-on: windows-latest
-    timeout-minutes: 6
-    steps:
-      - {shell: bash, run: "git clone -q --depth 1 -b app-test-cf https://github.com/${{ github.repository }} work; cd work; mkdir a b; cp CraftLink.exe a; mkdir a/サーバーデータ; printf ok > a/サーバーデータ/agreed.txt; cp CraftLink-Join.exe b; python -u test/home.py a/CraftLink.exe admin old && python -u test/home.py b/CraftLink-Join.exe join"}
-  mac:
-    strategy: {fail-fast: false, matrix: {os: [macos-26, macos-15-intel]}}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 6
-    steps:
-      - run: git clone -q --depth 1 -b app-test-cf https://github.com/${{ github.repository }} work; cd work; for z in CraftLink-Mac.zip CraftLink-Join-Mac.zip; do unzip -q $z -d /Applications; done; python3 -u test/home.py "/Applications/CraftLink.app/Contents/MacOS/CraftLink" admin && python3 -u test/home.py "/Applications/CraftLink Join.app/Contents/MacOS/CraftLink-Join" join
-  retry:
-    strategy: {fail-fast: false, matrix: {c: ["CraftLink.exe new yes", "CraftLink-Join.exe new yes", "CraftLink.exe old no"]}}
-    runs-on: windows-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - shell: bash
-        run: |
-          set -- ${{ matrix.c }}; git clone -q --depth 1 -b app-test-cf https://github.com/${{ github.repository }} work; cd work; mkdir a
-          if [ $2 = old ]; then curl -sfLo a/$1 https://raw.githubusercontent.com/${{ github.repository }}/34688df257ec19b8f4a4f1f0ec31fc325f5762a062cf754d0ca57e2db0efe94d/$1; else cp $1 a/; fi
-          python -u test/retry.py a/$1 $3
+        run: git clone -q --depth 1 -b app-test-cf https://github.com/${{ github.repository }} work; mkdir work/old; cd work/old; for f in CraftLink-Join.exe CraftLink.exe; do curl -sfLo $f $OLD/$f; done; ls -la
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - working-directory: work
+        run: python -u test/live_update.py agree both
+  mac:
+    strategy: {fail-fast: false, matrix: {os: [macos-26, macos-15-intel], app: [["CraftLink", "CraftLink-Mac.zip", "CraftLink"], ["CraftLink Join", "CraftLink-Join-Mac.zip", "CraftLink-Join"]]}}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - run: git clone -q --depth 1 -b app-test-cf https://github.com/${{ github.repository }} work; curl -sfLo old.zip "$OLD/${{ matrix.app[1] }}"; python3 -u work/test/mac_update.py "${{ matrix.app[0] }}" old.zip "${{ matrix.app[2] }}"
