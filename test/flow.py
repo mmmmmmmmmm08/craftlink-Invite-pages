@@ -1,6 +1,6 @@
 # 完成したアプリを実際に動かして、サーバーの導入から友達の参加準備までを確かめる。
 # 使い方: python flow.py 管理アプリ Joinアプリ ローダー Minecraftの版
-import json, os, re, socket, struct, subprocess, sys, time, urllib.request, urllib.error
+import http.client, json, os, re, socket, struct, subprocess, sys, time, urllib.request, urllib.error
 sys.stdout.reconfigure(encoding="utf-8")
 admin, join, loader, mc = sys.argv[1:5]
 WIN, MAC = os.name == "nt", sys.platform == "darwin"
@@ -26,12 +26,11 @@ class App:
         s.u = u[0]
         s.t = re.search(r'T="([0-9a-f]+)"', urllib.request.urlopen(s.u, timeout=20).read().decode())[1]
     def __call__(s, p, b={}):
-        r = urllib.request.Request(re.sub(r"/\?.*", "", s.u) + p, json.dumps(b).encode(), {"X-Token": s.t})
-        try: return json.load(urllib.request.urlopen(r, timeout=120))
-        except ConnectionResetError: return None  # 処理は済んでいる（本文を読まずに閉じるため、試験の道具だけで起きる）
-        except urllib.error.HTTPError as e:
-            t = e.read().decode()
-            raise SystemExit(f"{p} → {t}")
+        h = http.client.HTTPConnection(s.u.split("/")[2], timeout=120)  # 画面と同じく、つないだままにする
+        h.request("POST", p, json.dumps(b).encode(), {"X-Token": s.t})
+        r = h.getresponse(); t = r.read().decode(); h.close()
+        if r.status != 200: raise SystemExit(f"{p} → {t}")
+        return json.loads(t)
 
 def wait(what, f, sec):
     end, last = time.time() + sec, None
