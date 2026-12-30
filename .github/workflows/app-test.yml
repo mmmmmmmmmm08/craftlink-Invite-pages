@@ -1,14 +1,14 @@
 name: app-test
 on: {push: {branches: ['app-test-cf']}}
 permissions: {contents: read}
+env: {OLD: "https://raw.githubusercontent.com/${{ github.repository }}/519e2f737f081bceb0c845702a0dcc20464508683cb2edef672ae6253dbb0a90"}
 jobs:
   win:
-    strategy: {fail-fast: false, matrix: {v: [old, new], n: [1, 2, 3]}}
+    strategy: {fail-fast: false, matrix: {v: ["agree", "no", "agree both"], n: [1, 2, 3, 4]}}
     runs-on: windows-latest
-    timeout-minutes: 8
+    timeout-minutes: 6
     steps:
       - shell: bash
         run: |
-          git clone -q --depth 1 -b app-test-cf https://github.com/${{ github.repository }} work; cd work; mkdir a
-          if [ ${{ matrix.v }} = old ]; then curl -sfLo a/CraftLink.exe https://raw.githubusercontent.com/${{ github.repository }}/34688df257ec19b8f4a4f1f0ec31fc325f5762a062cf754d0ca57e2db0efe94d/CraftLink.exe; else cp CraftLink.exe a/; fi
-          python -u test/window.py a/CraftLink.exe
+          git clone -q --depth 1 -b app-test-cf https://github.com/${{ github.repository }} work; cd work; mkdir old; for f in CraftLink-Join.exe CraftLink.exe; do curl -sfLo old/$f $OLD/$f; done
+          python -u test/live_update.py ${{ matrix.v }}
