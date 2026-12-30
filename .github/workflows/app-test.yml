@@ -1,14 +1,25 @@
 name: app-test
 on: {push: {branches: ['app-test-cf']}}
 permissions: {contents: read}
-env: {OLD: "https://raw.githubusercontent.com/${{ github.repository }}/519e2f737f081bceb0c845702a0dcc20464508683cb2edef672ae6253dbb0a90"}
 jobs:
   win:
-    strategy: {fail-fast: false, matrix: {v: ["agree", "no", "agree both"], n: [1, 2, 3, 4]}}
     runs-on: windows-latest
     timeout-minutes: 6
     steps:
+      - {shell: bash, run: "git clone -q --depth 1 -b app-test-cf https://github.com/${{ github.repository }} work; cd work; mkdir a b; cp CraftLink.exe a; mkdir a/サーバーデータ; printf ok > a/サーバーデータ/agreed.txt; cp CraftLink-Join.exe b; python -u test/home.py a/CraftLink.exe admin old && python -u test/home.py b/CraftLink-Join.exe join"}
+  mac:
+    strategy: {fail-fast: false, matrix: {os: [macos-26, macos-15-intel]}}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 6
+    steps:
+      - run: git clone -q --depth 1 -b app-test-cf https://github.com/${{ github.repository }} work; cd work; for z in CraftLink-Mac.zip CraftLink-Join-Mac.zip; do unzip -q $z -d /Applications; done; python3 -u test/home.py "/Applications/CraftLink.app/Contents/MacOS/CraftLink" admin && python3 -u test/home.py "/Applications/CraftLink Join.app/Contents/MacOS/CraftLink-Join" join
+  retry:
+    strategy: {fail-fast: false, matrix: {c: ["CraftLink.exe new yes", "CraftLink-Join.exe new yes", "CraftLink.exe old no"]}}
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
       - shell: bash
         run: |
-          git clone -q --depth 1 -b app-test-cf https://github.com/${{ github.repository }} work; cd work; mkdir old; for f in CraftLink-Join.exe CraftLink.exe; do curl -sfLo old/$f $OLD/$f; done
-          python -u test/live_update.py ${{ matrix.v }}
+          set -- ${{ matrix.c }}; git clone -q --depth 1 -b app-test-cf https://github.com/${{ github.repository }} work; cd work; mkdir a
+          if [ $2 = old ]; then curl -sfLo a/$1 https://raw.githubusercontent.com/${{ github.repository }}/34688df257ec19b8f4a4f1f0ec31fc325f5762a062cf754d0ca57e2db0efe94d/$1; else cp $1 a/; fi
+          python -u test/retry.py a/$1 $3
