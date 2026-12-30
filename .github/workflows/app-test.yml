@@ -1,13 +1,20 @@
-name: macOS 27 の表示の確認
+name: 公開した版への更新の確認
 on:
   push:
-    branches: [app-test-d]
+    branches: [app-test-live]
 permissions:
   contents: read
 jobs:
-  diag:
-    runs-on: xcode-27
+  live:
+    runs-on: windows-2025
     timeout-minutes: 8
     steps:
-      - run: git clone -q --depth 1 -b app-test-d https://github.com/${{ github.repository }} work
-      - run: cd work && W="$PWD" bash test/diag.sh
+      - shell: bash
+        run: |
+          git clone -q --depth 1 -b app-test-live https://github.com/${{ github.repository }} work
+          mkdir work/old; cd work/old
+          for f in CraftLink-Join.exe CraftLink.exe; do curl -sfLo $f https://raw.githubusercontent.com/${{ github.repository }}/3a7e00a8/$f || curl -sfLo $f https://raw.githubusercontent.com/${{ github.repository }}/3a7e00a73e2e2a3bb4f20b64266e82af0843fb85d2105285e3501ea75d61d7f4/$f; done; ls -la
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - working-directory: work
+        run: python -u test/live_update.py
