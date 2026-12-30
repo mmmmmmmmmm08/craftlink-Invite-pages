@@ -1,32 +1,20 @@
 name: 完成アプリの動作確認
 on:
   push:
-    branches: [app-test]
+    branches: [app-test-win]
 permissions:
   contents: read
 jobs:
-  mac-gui:
-    strategy:
-      fail-fast: false
-      matrix: {os: [macos-15, macos-15-intel, macos-26]}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 12
-    steps:
-      - run: git clone -q --depth 1 -b app-test https://github.com/${{ github.repository }} work
-      - run: cd work && W="$PWD" bash test/mac_gui.sh
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: {name: "shots-${{ matrix.os }}", path: work/shots}
   flow:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-15-intel, windows-2025]
-        game: [["", "1.20.1"], ["neoforge", "1.21.1"], ["fabric", "1.21.1"], ["quilt", "1.20.1"]]
+        os: [windows-2025]
+        game: [["", "1.20.1"]]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
-      - run: git clone -q --depth 1 -b app-test https://github.com/${{ github.repository }} work
+      - run: git clone -q --depth 1 -b app-test-win https://github.com/${{ github.repository }} work
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - if: runner.os == 'macOS'

@@ -54,6 +54,11 @@ a("/agree"); a("/install"); time.sleep(1)
 def idle():
     s = a("/state"); return (not s["busy"] and s), s["logs"][-15:]
 wait("サーバーの導入", idle, 600)
+def insp():
+    import glob
+    for r in (os.path.join(os.path.dirname(os.path.abspath(admin)), "サーバーデータ"), os.path.expanduser("~/CraftLink/サーバーデータ")):
+        for f in glob.glob(r + "/forge-install.log"): print("導入の記録:", open(f, "rb").read().decode("utf-8", "replace")[-2500:])
+if any("導入に失敗" in str(x) for x in a("/state")["logs"]): insp(); os._exit(1)
 a("/eula")
 for m in (["voicechat"] if loader in ("", "fabric") else ["jei"]):
     hit = a("/search", {"source": "modrinth", "query": {"voicechat": "Simple Voice Chat", "jei": "JEI"}[m], "offset": 0})
