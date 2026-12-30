@@ -13,13 +13,13 @@ def ui(n):
     raise SystemExit("開きません\n" + open("up.log", encoding="utf-8").read())
 def api(u, p):
     h = http.client.HTTPConnection(u[0].split("/")[2], timeout=60); h.request("POST", p, b"{}", {"X-Token": u[1]}); r = h.getresponse(); return json.loads(r.read())
-u = ui(1); print(api(u, "/update-state")); v = api(u, "/update-check"); print(v); assert v["next"] == "1.4.0"
+u = ui(1); print(api(u, "/update-state")); v = api(u, "/update-check"); print(v); assert v["next"] == "1.4.1"
 api(u, "/update-go")
 for _ in range(20):
     time.sleep(1)
     try: print(api(u, "/update-state")["message"])
     except OSError: break
-v = ui(2); s = api(v, "/update-state"); print(s); assert s["version"] == "1.4.0" and not s["note"]
+v = ui(2); s = api(v, "/update-state"); print(s); assert s["version"] == "1.4.1" and not s["note"]
 time.sleep(4); print(os.listdir(APP + "/Contents/MacOS")); assert os.listdir(APP + "/Contents/MacOS") == [E]
 print(subprocess.run(["codesign", "--verify", "--deep", "--strict", "-v", APP], capture_output=True, text=True))
 api(v, "/quit"); time.sleep(3)
