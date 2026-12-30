@@ -41,6 +41,7 @@ def wait(what, f, sec):
         time.sleep(2)
     print("時間切れ:", what, json.dumps(last, ensure_ascii=False)[-4000:]); os._exit(1)
 
+root0 = lambda: os.path.join(os.path.dirname(os.path.abspath(admin)), "サーバーデータ") if WIN else os.path.expanduser("~/CraftLink/サーバーデータ")
 a = App(admin)
 print("版:", a("/update-state")["version"])
 l = a("/forge-list", {"loader": loader})
@@ -68,6 +69,12 @@ for m in (["voicechat"] if loader in ("", "fabric") else ["jei"]):
     print("Mod追加:", h["title"], json.dumps(a("/mod-add", {"source": h.get("source", "modrinth"), "id": h["id"]}), ensure_ascii=False)[:200])
     time.sleep(1); wait("Modの追加", idle, 200)
 bad = a("/check"); print("互換性チェック:", json.dumps(bad, ensure_ascii=False)[:1200])
+if bad:
+    import zipfile, glob
+    for f in glob.glob(root0() + "/servers/test/mods/*.jar"):
+        z = zipfile.ZipFile(f)
+        for n in z.namelist():
+            if n.endswith("mods.toml"): print(f, n, z.read(n).decode()[:2500])
 print("UDP:", json.dumps(a("/udp"), ensure_ascii=False))
 a("/start", {"force": True}); time.sleep(3)
 def ready():
@@ -76,6 +83,15 @@ def ready():
         print("起動できません", "\n".join(map(str, s["logs"][-60:])), json.dumps(s["report"], ensure_ascii=False)[:2000]); os._exit(1)
     return s["status"]["state"] == "running", [s["status"], s["logs"][-25:]]
 wait("サーバーの起動", ready, 420)
+def net():
+    n = a("/invites"); return n["net"]["state"] == "online" if "net" in n and isinstance(n["net"], dict) else "online" in json.dumps(n), n
+root = os.path.join(os.path.dirname(os.path.abspath(admin)), "サーバーデータ") if WIN else os.path.expanduser("~/CraftLink/サーバーデータ")
+def alone():
+    b = os.path.join(root, "bin"); print(os.listdir(b))
+    r = subprocess.run([os.path.join(b, os.listdir(b)[0])], input=json.dumps({"mode": "host", "key": "1" * 64, "allow": ""}) + "\n", capture_output=True, text=True, timeout=30); print(r)
+if not any(net()[0] or time.sleep(2) for _ in range(20)):
+    print("接続できていません", json.dumps(net()[1], ensure_ascii=False)[:800]); alone(); os._exit(1)
+print("OK 接続の準備")
 link = a("/invite-new", {"name": "CI", "days": 1, "max": 1, "keep": True})
 link = link if isinstance(link, str) else link.get("link") or link.get("app")
 j = App(join)

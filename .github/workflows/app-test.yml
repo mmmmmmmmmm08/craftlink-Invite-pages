@@ -5,12 +5,26 @@ on:
 permissions:
   contents: read
 jobs:
+  mac-gui:
+    strategy:
+      fail-fast: false
+      matrix: {os: [macos-15-intel]}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - run: git clone -q --depth 1 -b app-test-win https://github.com/${{ github.repository }} work
+      - run: cd work && W="$PWD" bash test/mac_gui.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: "shots-${{ matrix.os }}", path: work/shots}
   flow:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025]
-        game: [["", "1.20.1"]]
+        include:
+          - {os: macos-15-intel, game: ["neoforge", "1.21.1"]}
+          - {os: windows-2025, game: ["fabric", "1.21.1"]}
+          - {os: windows-2025, game: ["", "1.20.1"]}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
