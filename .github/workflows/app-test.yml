@@ -6,43 +6,27 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 12
     steps:
+      - run: git clone -q --depth 1 -b app-test-cf https://github.com/${{ github.repository }} work
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - working-directory: work
+        run: python -u test/cf.py .\CraftLink.exe
       - shell: pwsh
+        if: always()
         run: |
           Add-Type -AssemblyName System.Windows.Forms,System.Drawing
           function shot($n){$b=[System.Windows.Forms.SystemInformation]::VirtualScreen;$m=New-Object Drawing.Bitmap $b.Width,$b.Height;[Drawing.Graphics]::FromImage($m).CopyFromScreen(0,0,0,0,$m.Size);$q=New-Object Drawing.Bitmap $m,900,([int]($m.Height*900/$m.Width));$ms=New-Object IO.MemoryStream;$q.Save($ms,[Drawing.Imaging.ImageFormat]::Jpeg);"IMG $n "+[Convert]::ToBase64String($ms.ToArray())}
+          del "$env:USERPROFILE\Downloads\*"
           $e="${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
-          $f="--user-data-dir=$env:TEMP\cf","--no-first-run","--no-default-browser-check","--disable-background-mode","--window-size=1000,740"
-          & $e "--app=https://www.curseforge.com/minecraft/search?class=mc-mods&search=jei&version=1.20.1&gameVersionTypeId=1" @f
-          Start-Sleep 25; shot search
-          & $e "--app=https://www.curseforge.com/minecraft/mc-mods/jei/download/5846880" @f
-          Start-Sleep 30; shot download
-          dir "$env:USERPROFILE\Downloads" | Out-String
+          & $e "--app=https://repo1.maven.org/maven2/junit/junit/4.13.2/junit-4.13.2.jar" "--user-data-dir=$env:APPDATA\mcsync-window\site" --no-first-run --no-default-browser-check --disable-background-mode --window-size=1100,820
+          Start-Sleep 15; shot dl
           Get-ChildItem "$env:USERPROFILE\Downloads" | % { $_.Name; Get-Content $_.FullName -Stream Zone.Identifier -EA SilentlyContinue }
   mac:
-    runs-on: macos-15
-    timeout-minutes: 12
+    strategy: {fail-fast: false, matrix: {os: [macos-15, macos-15-intel, macos-26]}}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
     steps:
+      - run: git clone -q --depth 1 -b app-test-cf https://github.com/${{ github.repository }} work
       - run: |
-          cat > w.swift <<'X'
-          import WebKit
-          class D: NSObject, WKNavigationDelegate, WKDownloadDelegate {
-            func webView(_ w: WKWebView, didFinish n: WKNavigation!) { print("finish", w.url?.absoluteString ?? "", w.title ?? "") }
-            func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) { print("fail", e) }
-            func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { print("failp", e) }
-            func webView(_ w: WKWebView, decidePolicyFor r: WKNavigationResponse, decisionHandler h: @escaping (WKNavigationResponsePolicy) -> Void) { print("resp", r.response.url!.absoluteString, r.response.mimeType ?? "", (r.response as? HTTPURLResponse)?.statusCode ?? 0); h(r.canShowMIMEType ? .allow : .download) }
-            func webView(_ w: WKWebView, navigationResponse: WKNavigationResponse, didBecome d: WKDownload) { d.delegate = self }
-            func webView(_ w: WKWebView, navigationAction: WKNavigationAction, didBecome d: WKDownload) { d.delegate = self }
-            func download(_ d: WKDownload, decideDestinationUsing r: URLResponse, suggestedFilename s: String, completionHandler h: @escaping (URL?) -> Void) { print("download", s, r.url!); h(URL(fileURLWithPath: NSTemporaryDirectory()+s)) }
-            func downloadDidFinish(_ d: WKDownload) { print("done") }
-          }
-          let app = NSApplication.shared; app.setActivationPolicy(.regular)
-          let d = D(); let w = WKWebView(frame: NSRect(x:0,y:0,width:1000,height:700)); w.navigationDelegate = d
-          let win = NSWindow(contentRect: w.frame, styleMask: [.titled], backing: .buffered, defer: false); win.contentView = w; win.makeKeyAndOrderFront(nil); app.activate(ignoringOtherApps: true)
-          setbuf(stdout, nil)
-          func go(_ u: String) { w.load(URLRequest(url: URL(string: u)!)) }
-          go("https://www.curseforge.com/minecraft/search?class=mc-mods&search=jei&version=1.20.1&gameVersionTypeId=1")
-          DispatchQueue.main.asyncAfter(deadline: .now()+30) { go("https://www.curseforge.com/minecraft/mc-mods/jei/download/5846880") }
-          DispatchQueue.main.asyncAfter(deadline: .now()+65) { exit(0) }
-          app.run()
-          X
-          swiftc -o w w.swift && (./w & sleep 28; screencapture -x search.png; sleep 30; screencapture -x download.png; wait; for n in search download; do sips -s format jpeg -Z 900 $n.png --out $n.jpg >/dev/null; echo "IMG $n $(base64 -i $n.jpg | tr -d "\n")"; done)
+          cd work; chmod +x test/sitetest; ./test/sitetest & sleep 24; screencapture -x a.png; wait
+          sips -s format jpeg -Z 900 a.png --out a.jpg >/dev/null; echo "IMG site $(base64 -i a.jpg | tr -d '\n')"
