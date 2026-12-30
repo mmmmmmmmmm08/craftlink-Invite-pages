@@ -106,7 +106,7 @@ prof = json.load(open(os.path.join(mcdir, "launcher_profiles.json"), encoding="u
 p = next(v for v in prof.values() if v["name"] == "みんなのサーバー") if any(v.get("name") == "みんなのサーバー" for v in prof.values()) else list(prof.values())[-1]
 print("起動構成:", json.dumps(p, ensure_ascii=False)[:500])
 assert os.path.exists(os.path.join(mcdir, "versions", p["lastVersionId"], p["lastVersionId"] + ".json")), os.listdir(os.path.join(mcdir, "versions"))
-print("OK 起動構成の版:", p["lastVersionId"], os.listdir(os.path.join(p["gameDir"], "mods")))
+print("OK 起動構成の版:", p["lastVersionId"], [os.path.basename(f) for f in __import__("glob").glob(__import__("glob").escape(p["gameDir"]) + "/mods/*")])
 
 def varint(n):
     o = b""
