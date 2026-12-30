@@ -1,11 +1,13 @@
 # 新しい版を開き、ホームの部品（更新・スペック診断・診断レポート・説明）が本物のOSで動くか
 import http.client, json, os, re, subprocess, sys, time, urllib.request
 sys.stdout.reconfigure(encoding="utf-8"); exe = os.path.abspath(sys.argv[1]); admin = sys.argv[2] == "admin"
+RX = r"http://127\.0\.0\.1:\d+/\?k=[0-9a-f]+"
+def ps(): return subprocess.run(["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Process | % { $_.CommandLine }"], capture_output=True).stdout.decode("utf-8", "replace") if os.name == "nt" else ""
+before = set(re.findall(RX, ps())); print("前からある窓", len(before))
 log = open("h.log", "wb"); subprocess.Popen([exe], cwd=os.path.dirname(exe), stdout=log, stderr=log, env={**os.environ, "CRAFTLINK_BROWSER": "1"}); u = None
 for _ in range(60):
     t = open("h.log", encoding="utf-8", errors="replace").read()
-    if os.name == "nt": t += subprocess.run(["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Process | % { $_.CommandLine }"], capture_output=True).stdout.decode("utf-8", "replace")
-    m = re.findall(r"http://127\.0\.0\.1:\d+/\?k=[0-9a-f]+", t)
+    m = [x for x in re.findall(RX, t + ps()) if x not in before]
     if m: u = m[0]; break
     time.sleep(1)
 assert u, t[-500:]
