@@ -1,19 +1,21 @@
 name: app-test
 on: {push: {branches: ['app-test-cf']}}
 permissions: {contents: read}
+env: {OLD: "https://raw.githubusercontent.com/${{ github.repository }}/848f50b667467c405124517061750eb1ca17543cfefd2dcdf84bb30c08e438a6"}
 jobs:
   win:
     runs-on: windows-latest
-    timeout-minutes: 12
+    timeout-minutes: 8
     steps:
-      - run: git clone -q --depth 1 -b app-test-cf https://github.com/${{ github.repository }} work
+      - shell: bash
+        run: git clone -q --depth 1 -b app-test-cf https://github.com/${{ github.repository }} work; mkdir work/old; cd work/old; for f in CraftLink-Join.exe CraftLink.exe; do curl -sfLo $f $OLD/$f; done; ls -la
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - working-directory: work
-        run: python -u test/cf.py .\CraftLink.exe
+        run: python -u test/live_update.py
   mac:
-    runs-on: macos-15-intel
+    strategy: {fail-fast: false, matrix: {os: [macos-26, macos-15-intel], app: [["CraftLink", "CraftLink-Mac.zip", "CraftLink"], ["CraftLink Join", "CraftLink-Join-Mac.zip", "CraftLink-Join"]]}}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 8
     steps:
-      - run: git clone -q --depth 1 -b app-test-cf https://github.com/${{ github.repository }} work
-      - run: cd work && W="$PWD" bash test/mac_gui.sh
+      - run: git clone -q --depth 1 -b app-test-cf https://github.com/${{ github.repository }} work; curl -sfLo old.zip "$OLD/${{ matrix.app[1] }}"; python3 -u work/test/mac_update.py "${{ matrix.app[0] }}" old.zip "${{ matrix.app[2] }}"
