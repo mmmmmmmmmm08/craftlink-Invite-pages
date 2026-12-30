@@ -61,7 +61,7 @@ def insp():
         for f in glob.glob(r + "/forge-install.log"): print("導入の記録:", open(f, "rb").read().decode("utf-8", "replace")[-2500:])
 if any("導入に失敗" in str(x) for x in a("/state")["logs"]): insp(); os._exit(1)
 a("/eula")
-for m in (["voicechat"] if loader in ("", "fabric") else ["jei"]):
+for m in ([] if mc == "1.16.5" else ["voicechat"] if loader in ("", "fabric") else ["jei"]):
     hit = a("/search", {"source": "modrinth", "query": {"voicechat": "Simple Voice Chat", "jei": "JEI"}[m], "offset": 0})
     hits = hit if isinstance(hit, list) else next(v for v in hit.values() if isinstance(v, list))
     h = next((x for x in hits if x["title"].startswith({"voicechat": "Simple Voice", "jei": "Just Enough Items"}[m])), hits[0])
@@ -73,7 +73,7 @@ if bad:
     for f in glob.glob(root0() + "/servers/test/mods/*.jar"):
         z = zipfile.ZipFile(f)
         for n in z.namelist():
-            if n.endswith("mods.toml"): print(f, n, z.read(n).decode()[:2500])
+            if n.endswith("mods.toml"): t = z.read(n).decode(); print(f, n, t[t.find("modId=\"minecraft") - 60:][:700])
 print("UDP:", json.dumps(a("/udp"), ensure_ascii=False))
 a("/start", {"force": True}); time.sleep(3)
 def ready():

@@ -1,23 +1,42 @@
 name: 完成アプリの動作確認
 on:
   push:
-    branches: [app-test-w2]
+    branches: [app-test-m]
 permissions:
   contents: read
 jobs:
+  mac-gui:
+    strategy:
+      fail-fast: false
+      matrix: {os: [macos-15, macos-15-intel, macos-26]}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - run: git clone -q --depth 1 -b app-test-m https://github.com/${{ github.repository }} work
+      - run: cd work && W="$PWD" bash test/mac_gui.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: "shots-${{ matrix.os }}", path: work/shots}
+  mac-update:
+    runs-on: macos-15
+    timeout-minutes: 8
+    steps:
+      - run: git clone -q --depth 1 -b app-test-m https://github.com/${{ github.repository }} work
+      - run: cd work && python3 -u test/mac_update.py
   flow:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {os: windows-2025, game: ["quilt", "1.20.1"]}
-          - {os: windows-2025, game: ["neoforge", "1.21.1"]}
-          - {os: windows-2025, game: ["fabric", "1.21.1"]}
-          - {os: windows-2025, game: ["", "1.20.1"]}
+          - {os: macos-15, game: ["", "1.20.1"]}
+          - {os: macos-15-intel, game: ["neoforge", "1.21.1"]}
+          - {os: macos-15, game: ["fabric", "1.21.1"]}
+          - {os: macos-15-intel, game: ["", "1.16.5"]}
+          - {os: macos-15, game: ["", "1.16.5"]}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
-      - run: git clone -q --depth 1 -b app-test-w2 https://github.com/${{ github.repository }} work
+      - run: git clone -q --depth 1 -b app-test-m https://github.com/${{ github.repository }} work
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - if: runner.os == 'macOS'
