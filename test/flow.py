@@ -41,7 +41,7 @@ def wait(what, f, sec):
         time.sleep(2)
     print("時間切れ:", what, json.dumps(last, ensure_ascii=False)[-4000:]); os._exit(1)
 
-root0 = lambda: os.path.join(os.path.dirname(os.path.abspath(admin)), "サーバーデータ") if WIN else os.path.expanduser("~/CraftLink/サーバーデータ")
+root0 = lambda: os.path.join(os.path.dirname(os.path.abspath(admin)), "data") if WIN else os.path.expanduser("~/CraftLink/サーバーデータ")
 a = App(admin)
 print("版:", a("/update-state")["version"])
 l = a("/forge-list", {"loader": loader})
@@ -58,7 +58,7 @@ def idle():
 wait("サーバーの導入", idle, 600)
 def insp():
     import glob
-    for r in (os.path.join(os.path.dirname(os.path.abspath(admin)), "サーバーデータ"), os.path.expanduser("~/CraftLink/サーバーデータ")):
+    for r in (os.path.join(os.path.dirname(os.path.abspath(admin)), "data"), os.path.expanduser("~/CraftLink/サーバーデータ")):
         for f in glob.glob(r + "/forge-install.log"): print("導入の記録:", open(f, "rb").read().decode("utf-8", "replace")[-2500:])
 if any("導入に失敗" in str(x) for x in a("/state")["logs"]): insp(); os._exit(1)
 a("/eula")
@@ -85,7 +85,7 @@ def ready():
 wait("サーバーの起動", ready, 420)
 def net():
     n = a("/invites"); return n["net"]["state"] == "online" if "net" in n and isinstance(n["net"], dict) else "online" in json.dumps(n), n
-root = os.path.join(os.path.dirname(os.path.abspath(admin)), "サーバーデータ") if WIN else os.path.expanduser("~/CraftLink/サーバーデータ")
+root = os.path.join(os.path.dirname(os.path.abspath(admin)), "data") if WIN else os.path.expanduser("~/CraftLink/サーバーデータ")
 def alone():
     b = os.path.join(root, "bin"); print(os.listdir(b))
     r = subprocess.run([os.path.join(b, os.listdir(b)[0])], input=json.dumps({"mode": "host", "key": "1" * 64, "allow": ""}) + "\n", capture_output=True, text=True, timeout=30); print(r)

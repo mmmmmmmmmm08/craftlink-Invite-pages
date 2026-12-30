@@ -1,34 +1,23 @@
 name: 完成アプリの動作確認
 on:
   push:
-    branches: [app-test-win]
+    branches: [app-test-w2]
 permissions:
   contents: read
 jobs:
-  mac-gui:
-    strategy:
-      fail-fast: false
-      matrix: {os: [macos-15-intel]}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 12
-    steps:
-      - run: git clone -q --depth 1 -b app-test-win https://github.com/${{ github.repository }} work
-      - run: cd work && W="$PWD" bash test/mac_gui.sh
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: {name: "shots-${{ matrix.os }}", path: work/shots}
   flow:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {os: macos-15-intel, game: ["neoforge", "1.21.1"]}
+          - {os: windows-2025, game: ["quilt", "1.20.1"]}
+          - {os: windows-2025, game: ["neoforge", "1.21.1"]}
           - {os: windows-2025, game: ["fabric", "1.21.1"]}
           - {os: windows-2025, game: ["", "1.20.1"]}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
-      - run: git clone -q --depth 1 -b app-test-win https://github.com/${{ github.repository }} work
+      - run: git clone -q --depth 1 -b app-test-w2 https://github.com/${{ github.repository }} work
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - if: runner.os == 'macOS'
@@ -38,4 +27,4 @@ jobs:
           python3 -u test/flow.py /Applications/CraftLink.app/Contents/MacOS/CraftLink "/Applications/CraftLink Join.app/Contents/MacOS/CraftLink-Join" "${{ matrix.game[0] }}" ${{ matrix.game[1] }}
       - if: runner.os == 'Windows'
         working-directory: work
-        run: python -u test/flow.py .\CraftLink.exe .\CraftLink-Join.exe "${{ matrix.game[0] }}" ${{ matrix.game[1] }}
+        run: python -u test/flow.py .\CraftLink-test.exe .\CraftLink-Join.exe "${{ matrix.game[0] }}" ${{ matrix.game[1] }}
