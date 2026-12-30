@@ -1,13 +1,13 @@
 name: macOS 27 の表示の確認
 on:
   push:
-    branches: [app-test-d]
+    branches: [app-test-s]
 permissions:
   contents: read
 jobs:
   diag:
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 8
     steps:
-      - run: git clone -q --depth 1 -b app-test-d https://github.com/${{ github.repository }} work
+      - run: git clone -q --depth 1 -b app-test-s https://github.com/${{ github.repository }} work
       - run: cd work && W="$PWD" bash test/diag.sh
