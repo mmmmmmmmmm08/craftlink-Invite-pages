@@ -44,8 +44,8 @@ def wait(what, f, sec):
 import hashlib, glob, threading, shutil
 PACK = loader == "pack"
 root = os.path.join(os.path.dirname(os.path.abspath(admin)), "ServerData") if WIN else os.path.expanduser("~/CraftLink/サーバーデータ")
-os.environ["JAVA_TOOL_OPTIONS"] = "-Xlog:gc:file=" + os.path.abspath("gc-%p.log").replace("\\", "/") if mc != "1.16.5" else ""
-if WIN: os.environ["JAVA_TOOL_OPTIONS"] = "-Xlog:gc:file=gc-%p.log"
+os.environ["JAVA_TOOL_OPTIONS"] = "-Xlog:gc:file=" + os.path.abspath("gc-%p.log").replace("\\", "/") if PACK else ""
+if WIN and PACK: os.environ["JAVA_TOOL_OPTIONS"] = "-Xlog:gc:file=gc-%p.log"
 a = App(admin); print("版:", a("/update-state")["version"]); a("/agree")
 def idle():
     s = a("/state"); return (not s["busy"] and s), s["logs"][-15:]
@@ -106,7 +106,14 @@ start("サーバーの起動")
 v = wait("重さの表示", loadnow, 60); time.sleep(17); v = a("/state")["load"]; print("重さ:", json.dumps(show(v), ensure_ascii=False))
 assert v["mem_mb"] > 300 and v["cpu"] >= 0, v
 log = "\n".join(a("/state")["logs"]); assert "ms/tick" not in log and "Mean tick" not in log, log
-r = a("/heavy"); print("原因調べ:", json.dumps(r, ensure_ascii=False)[:2500])
+
+if not PACK and loader in ("", "neoforge"): # 装置とモブを置いてから調べる
+    a("/command", {"cmd": "forceload add 0 0 31 31"})
+    for x in range(1, 9): a("/command", {"cmd": f"setblock {x} 120 1 hopper"}); a("/command", {"cmd": f"summon cow {x} 124 3"})
+r = a("/heavy")
+if not PACK and loader in ("", "neoforge"):
+    assert r["blocks"] and r["mobs"] and r["dims"] and r["blocks"][0]["ms"] < 5, r
+    a("/command", {"cmd": "forceload remove 0 0 31 31"}); print("原因調べ:", json.dumps(r, ensure_ascii=False)[:2500])
 def regions(): return sum(os.path.getsize(x) for x in glob.glob(d + "/server/world/region/*.mca"))
 def gen(sec):
     a("/command", {"cmd": "save-all flush"}); time.sleep(5); b, n0 = regions(), a("/state")["pregen"]["pct"]
