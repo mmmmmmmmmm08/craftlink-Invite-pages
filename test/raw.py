@@ -44,8 +44,8 @@ def wait(what, f, sec):
 import hashlib, glob, threading, shutil
 PACK = loader == "pack"
 root = os.path.join(os.path.dirname(os.path.abspath(admin)), "ServerData") if WIN else os.path.expanduser("~/CraftLink/サーバーデータ")
-os.environ["JAVA_TOOL_OPTIONS"] = "-Xlog:gc:file=" + os.path.abspath("gc-%p.log").replace("\\", "/") if mc != "1.16.5" else ""
-if WIN: os.environ["JAVA_TOOL_OPTIONS"] = "-Xlog:gc:file=gc-%p.log"
+os.environ["JAVA_TOOL_OPTIONS"] = "-Xlog:gc:file=" + os.path.abspath("gc-%p.log").replace("\\", "/") if PACK else ""
+if WIN and PACK: os.environ["JAVA_TOOL_OPTIONS"] = "-Xlog:gc:file=gc-%p.log"
 a = App(admin); print("版:", a("/update-state")["version"]); a("/agree")
 def idle():
     s = a("/state"); return (not s["busy"] and s), s["logs"][-15:]

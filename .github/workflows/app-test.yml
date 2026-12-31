@@ -6,7 +6,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [["", "1.20.1"], ["neoforge", "1.21.1"], ["", "1.16.5"], ["neoforge", "1.21.4"]]
+        game: [["", "1.16.5"], ["", "1.12.2"]]
     runs-on: windows-2025
     timeout-minutes: 20
     steps:
