@@ -26,7 +26,7 @@ class App:
         s.u = u[0]
         s.t = re.search(r'T="([0-9a-f]+)"', urllib.request.urlopen(s.u, timeout=20).read().decode())[1]
     def __call__(s, p, b={}):
-        r = urllib.request.Request(re.sub(r"/\?.*", "", s.u) + p, json.dumps(b).encode(), {"X-Token": s.t})
+        r = urllib.request.Request(re.sub(r"/\?.*", "", s.u) + p, json.dumps(b).encode() if b else b"", {"X-Token": s.t})
         try: return json.load(urllib.request.urlopen(r, timeout=120))
         except urllib.error.HTTPError as e:
             t = e.read().decode()
