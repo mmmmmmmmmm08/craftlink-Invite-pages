@@ -91,7 +91,10 @@ link = a("/invite-new", {"name": "CI", "days": 1, "max": 1, "keep": True}); link
 j = App(join); j("/agree"); s = j("/add", {"link": link}); j("/play", {"server": s["added"]})
 def done():
     s = j("/status")
-    if s["error"]: print("Joinのエラー:", s["error"]); os._exit(1)
+    if s["error"]:
+        print("Joinのエラー:", s["error"])
+        for f in __import__("glob").glob(os.path.join(os.environ.get("APPDATA", os.path.expanduser("~/Library/Application Support")), "mcsync-launcher", "forge-install.log")): print(open(f, encoding="utf-8", errors="replace").read()[-6000:])
+        os._exit(1)
     return "準備できました" in s["message"] and s, s
 wait("友達側の準備", done, 900)
 conf = os.environ["APPDATA"] if WIN else os.path.expanduser("~/Library/Application Support")
