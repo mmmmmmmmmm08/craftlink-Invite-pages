@@ -104,7 +104,7 @@ def loadnow():
 def show(v): return {k: v[k] for k in v if k != "points"}
 start("サーバーの起動")
 
-HOG = "import time\nb=bytearray(b'CraftLink!'*(120<<20))\nprint('ok',flush=True)\nimport sys\nsys.stdin.readline()\nassert b.count(b'CraftLink!')==120<<20\nprint('same',flush=True)"
+HOG = "import time,sys\nN=int(sys.argv[1])<<20\nb=bytearray(b'CraftLink!'*N)\nprint('ok',flush=True)\nimport sys\nsys.stdin.readline()\nassert b.count(b'CraftLink!')==N\nprint('same',flush=True)"
 def mon():
     for _ in range(4): v = a("/monitor"); time.sleep(2)
     return a("/monitor")
@@ -117,12 +117,15 @@ for x in burn: x.wait()
 n = threading.Thread(target=lambda: urllib.request.urlopen("https://github.com/mmmmmmmmmm08/craftlink-Invite-pages/raw/main/CraftLink.exe").read()); hi = 0; n.start()
 for _ in range(6): hi = max(hi, a("/monitor")["net_kb"]); time.sleep(1)
 print("ダウンロード中の通信 KB/秒:", hi)
-hog = subprocess.Popen([sys.executable, "-c", HOG], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True); hog.stdout.readline(); time.sleep(3)
+size = max(120, (a("/monitor")["free_mb"] - 2500) // 10) if WIN else 120
+hog = subprocess.Popen([sys.executable, "-c", HOG, str(size)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True); hog.stdout.readline(); time.sleep(3)
 if WIN:
     def mem(p): return int(subprocess.run(["powershell", "-NoProfile", "-Command", f"(Get-Process -Id {p}).WorkingSet64"], capture_output=True, text=True).stdout) >> 20
     sv = re.findall(r"(\d+)", subprocess.run(["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Process -Filter \"name='java.exe'\" | % { $_.ProcessId }"], capture_output=True, text=True).stdout)[0]
-    b, bs = mem(hog.pid), mem(sv); r = a("/mem-free"); print("解放:", json.dumps(r, ensure_ascii=False)); e, es = mem(hog.pid), mem(sv)
-    print("休んでいるアプリ", b, "→", e, "MB　サーバー", bs, "→", es, "MB"); assert e < b / 4 and es > bs * .8 and r["after_mb"] - r["before_mb"] > 500
+    b, bs = mem(hog.pid), mem(sv); v = a("/monitor"); print("解放の前:", v["free_mb"], v["title"]); t9 = time.time(); r = a("/mem-free"); print("かかった秒", round(time.time() - t9, 1)); print("解放:", json.dumps(r, ensure_ascii=False)); e, es = mem(hog.pid), mem(sv)
+    print("休んでいるアプリ", b, "→", e, "MB　サーバー", bs, "→", es, "MB"); 
+    for _ in range(4): time.sleep(5); print("その後の空き", a("/monitor")["free_mb"])
+    assert e < b / 4 and es > bs * .8 and r["after_mb"] - r["before_mb"] > 500
 hog.stdin.write("\n"); hog.stdin.flush(); assert hog.stdout.readline().strip() == "same"; print("中身はそのまま")
 def cpu():
     if WIN: return float(subprocess.run(["powershell", "-NoProfile", "-Command", f"(Get-Process -Id {a.p.pid}).CPU"], capture_output=True, text=True).stdout)
