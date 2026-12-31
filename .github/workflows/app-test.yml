@@ -1,25 +1,17 @@
 name: app-test
-on: {push: {branches: ['app-test-perf']}}
+on: {push: {branches: ['app-test-raw']}}
 permissions: {contents: read}
 jobs:
-  perf:
+  raw:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, macos-15]
-        game: [["", "1.20.1"], ["neoforge", "1.21.1"], ["fabric", "1.21.4"], ["quilt", "1.20.1"], ["pack", "400"]]
-        exclude: [{os: macos-15, game: ["pack", "400"]}, {os: macos-15, game: ["quilt", "1.20.1"]}]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+        game: [["", "1.20.1"], ["neoforge", "1.21.1"], ["", "1.16.5"], ["neoforge", "1.21.4"]]
+    runs-on: windows-2025
+    timeout-minutes: 20
     steps:
-      - run: git clone -q --depth 1 -b app-test-perf https://github.com/${{ github.repository }} work
+      - run: git clone -q --depth 1 -b app-test-raw https://github.com/${{ github.repository }} work
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - if: runner.os == 'macOS'
-        run: |
-          cd work
-          unzip -q CraftLink-Mac.zip -d /Applications; unzip -q CraftLink-Join-Mac.zip -d /Applications
-          python3 -u test/perf.py /Applications/CraftLink.app/Contents/MacOS/CraftLink "/Applications/CraftLink Join.app/Contents/MacOS/CraftLink-Join" "${{ matrix.game[0] }}" ${{ matrix.game[1] }}
-      - if: runner.os == 'Windows'
-        working-directory: work
-        run: python -u test/perf.py .\CraftLink-test.exe .\CraftLink-Join.exe "${{ matrix.game[0] }}" ${{ matrix.game[1] }}
+      - working-directory: work
+        run: python -u test/raw.py .\CraftLink-test.exe .\CraftLink-Join.exe "${{ matrix.game[0] }}" ${{ matrix.game[1] }}
