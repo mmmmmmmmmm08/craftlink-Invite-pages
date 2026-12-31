@@ -58,8 +58,12 @@ def job(what, p, b={}, sec=300):
     if e: print("失敗:", what, e); os._exit(1)
 def ls(k): return a("/state")["files"][k]
 l = a("/forge-list", {"loader": loader}); c = next(r for r in l["list"] if r["mc"] == mc)
-a("/server-new", {"name": "test", "minecraft": mc, "loader": loader, "forge": c.get("recommended") or c["latest"], "memory_mb": 3072, "game_port": 25566, "client_memory_mb": 2048})
-job("サーバーの導入", "/install", {}, 600); a("/eula")
+for ld in ("", "neoforge", "fabric", "quilt"):
+    for m in ("1.20.1", "1.21.1"): x = a("/loader-versions", {"loader": ld, "mc": m})["list"]; print("全バージョン:", ld or "forge", m, len(x), x[:3], x[-2:]); assert len(x) > 5
+x = a("/loader-versions", {"loader": loader, "mc": mc})["list"]; assert c["latest"] in x and (not c.get("recommended") or c["recommended"] in x), (c, x)
+old = [v for v in x if v not in (c["latest"], c.get("recommended")) and "-" not in v][0]; print("推奨でも最新でもない版で試す:", old, c)
+a("/server-new", {"name": "test", "minecraft": mc, "loader": loader, "forge": old, "memory_mb": 3072, "game_port": 25566, "client_memory_mb": 2048})
+job("サーバーの導入", "/install", {}, 600); print("使う版:", a("/state")["settings"]["forge"]); a("/eula")
 print("名前の変更:", a("/server-rename", {"name": "test", "to": "みんなの冒険"}), a("/state")["current"]); assert a("/state")["current"] == "みんなの冒険"
 d = os.path.join(root, "servers", "みんなの冒険"); assert os.path.isdir(d) and not os.path.exists(os.path.join(root, "servers", "test"))
 for m in ("waystones", "appleskin"): job("Modの追加 " + m, "/mod-add", {"ID": m})
