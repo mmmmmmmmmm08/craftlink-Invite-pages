@@ -83,7 +83,22 @@ else:
     d = os.path.join(root, "servers", "test"); os.makedirs(d + "/kubejs/server_scripts"); open(d + "/kubejs/server_scripts/x.js", "w").write("// test")
 a("/eula")
 def start(what):
-    t = time.time(); a("/start", {"force": True}); time.sleep(3); wait(what, ready, 900); print("起動の秒:", round(time.time() - t))
+    t = time.time()
+    for _ in range(12):
+        a("/start", {"force": True}); time.sleep(3)
+        while True:
+            s = a("/state")
+            if not s["running"] and not s["busy"]: break
+            if s["status"]["state"] == "running": print("OK", what, "起動の秒:", round(time.time() - t), flush=True); return
+            if time.time() - t > 900: print("時間切れ", s["status"], s["logs"][-20:]); os._exit(1)
+            time.sleep(2)
+        mv = [x for c in (s["report"] or {"causes": []})["causes"] for x in c.get("move", [])]
+        print("起動できません:", [(c["title"], c["detail"][:300]) for c in (s["report"] or {"causes": []})["causes"]])
+        if not mv and PACK: # 移したModを前提にしていたMod（管理者が原因の表示を見て移すのと同じ操作）
+            mv = [m for c in s["report"]["causes"] for m in re.findall(r"（([^（）]+\.jar)）", c["detail"]) if c["title"].startswith("前提Modが入っていません")]
+        if not mv: print("\n".join(map(str, s["logs"][-60:]))); os._exit(1)
+        for x in set(mv): print("画面だけのModへ移す:", x); a("/move", {"from": "mods", "name": x})
+    os._exit(1)
 def loadnow():
     v = a("/state")["load"]; return v and (v["mspt"] or v["cpu"] >= 0 and "遅れ" in v["title"]) and v, v
 def show(v): return {k: v[k] for k in v if k != "points"}
