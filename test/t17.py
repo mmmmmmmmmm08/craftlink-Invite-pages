@@ -78,11 +78,11 @@ for x in r:
 r = a("/check"); print("確認2:", r); assert not [x for x in r if x["level"] == "ng"]
 job("日本語化ON", "/ja", {"on": True}); print(a("/state")["ja"])
 def tr():
-    j = a("/state")["ja"]; return not j["busy"] or "休んで" in j["text"], j
-wait("翻訳", tr, 600); print(a("/state")["ja"])
+    j = a("/state")["ja"]; return not j["busy"] or "つながりません" in j["text"], j
+t0 = time.time(); wait("翻訳", tr, 600); print("翻訳の秒:", round(time.time() - t0), a("/state")["ja"]); print([x for x in a("/state")["logs"] if "翻訳" in x or "訳" in x]); assert a("/state")["ja"]["text"].startswith("✔"), a("/state")["ja"]
 def pack(p):
     z = zipfile.ZipFile(p); n = {x.split("/")[1]: json.loads(z.read(x)) for x in z.namelist() if x.endswith("ja_jp.json")}
-    print(z.read("pack.mcmeta").decode()); print({k: (len(v), list(v.items())[:4]) for k, v in n.items()}); return sum(map(len, n.values()))
+    print(z.read("pack.mcmeta").decode()); print({k: (len(v), list(v.items())[:40]) for k, v in n.items()}); return sum(map(len, n.values()))
 print("訳の数:", pack(os.path.join(d, "resourcepacks", "CraftLink-ja.zip")))
 def start():
     a("/start", {"force": False}); time.sleep(3); wait("起動", ready, 900)
