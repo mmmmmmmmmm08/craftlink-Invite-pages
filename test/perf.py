@@ -112,7 +112,7 @@ if not PACK and loader in ("", "neoforge"): # 装置とモブを置いてから�
     for x in range(1, 9): a("/command", {"cmd": f"setblock {x} 120 1 hopper"}); a("/command", {"cmd": f"summon cow {x} 124 3"})
 r = a("/heavy")
 if not PACK and loader in ("", "neoforge"):
-    assert r["blocks"] and r["mobs"] and r["dims"] and r["blocks"][0]["ms"] < 5, r
+    assert (r["blocks"] or mc == "1.20.1" and "装置の時間は調べられません" in r["advice"][-1]) and r["mobs"] and r["dims"] and all(x["ms"] < 5 and "X:" in x["where"] for x in r["blocks"] + r["mobs"]), r
     a("/command", {"cmd": "forceload remove 0 0 31 31"}); print("原因調べ:", json.dumps(r, ensure_ascii=False)[:2500])
 def regions(): return sum(os.path.getsize(x) for x in glob.glob(d + "/server/world/region/*.mca"))
 def gen(sec):
