@@ -69,6 +69,9 @@ job("シェーダーON", "/shader-mods", {"on": True}); s = a("/state"); print("
 job("シェーダーOFF", "/shader-mods", {"on": False}); assert ls("client-mods") == b0, ls("client-mods")
 job("シェーダーON", "/shader-mods", {"on": True})
 r = a("/check"); print("確認:", json.dumps(r, ensure_ascii=False)[:1500])
+for x in r:
+    if x.get("fix") == "move": job("おすすめどおり移す", "/move", {"from": x["from"], "name": x["arg"]})
+r = a("/check"); print("確認2:", r); assert not [x for x in r if x["level"] == "ng"]
 job("日本語化ON", "/ja", {"on": True}); print(a("/state")["ja"])
 def tr():
     j = a("/state")["ja"]; return not j["busy"] or "休んで" in j["text"], j
@@ -78,7 +81,7 @@ def pack(p):
     print(z.read("pack.mcmeta").decode()); print({k: (len(v), list(v.items())[:4]) for k, v in n.items()}); return sum(map(len, n.values()))
 print("訳の数:", pack(os.path.join(d, "resourcepacks", "CraftLink-ja.zip")))
 def start():
-    a("/start", {"force": True}); time.sleep(3); wait("起動", ready, 900)
+    a("/start", {"force": False}); time.sleep(3); wait("起動", ready, 900)
 start()
 link = a("/invite-new", {"name": "CI", "days": 1, "max": 1, "keep": True}); link = link if isinstance(link, str) else link.get("link") or link.get("app")
 j = App(join); j("/agree"); s = j("/add", {"link": link}); j("/play", {"server": s["added"]})
