@@ -110,7 +110,7 @@ def c(x, w=2):
 c("forceload add 0 0 31 31")
 for x in range(1, 9): a("/command", {"cmd": f"setblock {x} 120 1 hopper"}); a("/command", {"cmd": f"setblock {x} 122 1 furnace"}); a("/command", {"cmd": f"summon cow {x} 124 3"})
 time.sleep(3)
-c(root_c + " tps", 4); c(root_c + " track start te 20", 1); time.sleep(22); c(root_c + " track te", 4)
+c(root_c + " tps", 4); c(root_c + " track start be 20", 1); time.sleep(22); c(root_c + " track be", 4); c(root_c + " track start te 5", 6); c(root_c + " track te", 4)
 c(root_c + " track start entity 20", 1); time.sleep(22); c(root_c + " track entity", 4); c(root_c + " entity list", 4)
 time.sleep(16); r = a("/heavy"); print("原因調べ:", json.dumps(r, ensure_ascii=False)); print(json.dumps(a("/state")["load"], ensure_ascii=False)[:900])
 a("/stop"); time.sleep(8); os._exit(0)
