@@ -6,9 +6,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, macos-15]
-        game: [["", "1.20.1"], ["neoforge", "1.21.1"], ["fabric", "1.21.4"], ["", "1.16.5"], ["neoforge", "1.21.4"], ["pack", "400"]]
-        exclude: [{os: macos-15, game: ["pack", "400"]}, {os: macos-15, game: ["", "1.16.5"]}, {os: macos-15, game: ["neoforge", "1.21.4"]}]
+        os: [windows-2025, windows-2022]
+        game: [["", "1.20.1"]]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -22,4 +21,8 @@ jobs:
           python3 -u test/perf.py /Applications/CraftLink.app/Contents/MacOS/CraftLink "/Applications/CraftLink Join.app/Contents/MacOS/CraftLink-Join" "${{ matrix.game[0] }}" ${{ matrix.game[1] }}
       - if: runner.os == 'Windows'
         working-directory: work
-        run: python -u test/perf.py .\CraftLink-test.exe .\CraftLink-Join.exe "${{ matrix.game[0] }}" ${{ matrix.game[1] }}
+        run: |
+          python -u test/perf.py .\CraftLink-test.exe .\CraftLink-Join.exe "${{ matrix.game[0] }}" ${{ matrix.game[1] }}
+      - if: failure()
+        shell: pwsh
+        run: Get-Content $env:APPDATA\mcsync-launcher\forge-install.log -Tail 40

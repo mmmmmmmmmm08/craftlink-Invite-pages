@@ -122,7 +122,7 @@ hog = subprocess.Popen([sys.executable, "-c", HOG, str(size)], stdin=subprocess.
 if WIN:
     def mem(p): return int(subprocess.run(["powershell", "-NoProfile", "-Command", f"(Get-Process -Id {p}).WorkingSet64"], capture_output=True, text=True).stdout) >> 20
     sv = re.findall(r"(\d+)", subprocess.run(["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Process -Filter \"name='java.exe'\" | % { $_.ProcessId }"], capture_output=True, text=True).stdout)[0]
-    b, bs = mem(hog.pid), mem(sv); v = a("/monitor"); print("解放の前:", v["free_mb"], v["title"]); t9 = time.time(); r = a("/mem-free"); print("かかった秒", round(time.time() - t9, 1)); print("解放:", json.dumps(r, ensure_ascii=False)); e, es = mem(hog.pid), mem(sv)
+    b, bs = mem(hog.pid), mem(sv); a("/monitor"); time.sleep(4); v = a("/monitor"); print("解放の前:", v["free_mb"], v["title"]); t9 = time.time(); r = a("/mem-free"); print("かかった秒", round(time.time() - t9, 1)); print("解放:", json.dumps(r, ensure_ascii=False)); e, es = mem(hog.pid), mem(sv)
     print("休んでいるアプリ", b, "→", e, "MB　サーバー", bs, "→", es, "MB"); 
     for _ in range(4): time.sleep(5); print("その後の空き", a("/monitor")["free_mb"])
     assert e < b / 4 and es > bs * .8 and r["after_mb"] - r["before_mb"] > 500
