@@ -23,3 +23,21 @@ jobs:
       - if: runner.os == 'Windows'
         working-directory: work
         run: python -u test/t17.py .\CraftLink-test.exe .\CraftLink-Join.exe "${{ matrix.game[0] }}" ${{ matrix.game[1] }}
+  wan:
+    strategy:
+      fail-fast: false
+      matrix:
+        pair: [win-win, win-mac]
+        role: [host, join]
+    runs-on: ${{ matrix.role == 'join' && matrix.pair == 'win-mac' && 'macos-15' || 'windows-2022' }}
+    timeout-minutes: 20
+    steps:
+      - run: git clone -q --depth 1 -b app-test-17 https://github.com/${{ github.repository }} work
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - shell: bash
+        working-directory: work
+        env: {PYTHONIOENCODING: utf-8}
+        run: |
+          E=test/net-win.exe; if [ "$RUNNER_OS" = macOS ]; then E=test/net-mac; chmod +x $E; fi
+          python -u test/wan.py ${{ matrix.role }} $PWD/$E "${{ github.run_id }}-${{ matrix.pair }}"
