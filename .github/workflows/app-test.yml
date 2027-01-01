@@ -3,6 +3,7 @@ on: {push: {branches: ['app-test-17']}}
 permissions: {contents: read}
 jobs:
   perf:
+    if: false # perf
     strategy:
       fail-fast: false
       matrix:
@@ -24,6 +25,7 @@ jobs:
         working-directory: work
         run: python -u test/t17.py .\CraftLink-test.exe .\CraftLink-Join.exe "${{ matrix.game[0] }}" ${{ matrix.game[1] }}
   wan:
+    if: false # perf
     strategy:
       fail-fast: false
       matrix:
@@ -57,5 +59,7 @@ jobs:
         run: |
           if [ "$RUNNER_OS" = macOS ]; then T=test/near-mac; E=test/net-mac; else T=test/near-win.exe; E=test/net-win.exe; fi
           chmod +x $T $E; export CRAFTLINK_NET="$PWD/$E"
+          if [ "$RUNNER_OS" = macOS ]; then curl -sfL https://github.com/cloudflare/cloudflared/releases/download/2026.12.2/cloudflared-darwin-arm64.tgz | tar xz; PYTHONIOENCODING=utf-8 python3 -u test/neardbg.py ./cloudflared
+          else curl -sfLo cf-dbg.exe https://github.com/cloudflare/cloudflared/releases/download/2026.12.2/cloudflared-windows-amd64.exe; PYTHONIOENCODING=utf-8 python -u test/neardbg.py ./cf-dbg.exe; fi
           ./$T -test.run 'TestNearReal|TestChildEnds' -test.v
           sleep 3; if [ "$RUNNER_OS" = macOS ]; then ps ax | grep -i '[c]loudflared' && exit 1 || echo 残りなし; else tasklist | grep -i cloudflared && exit 1 || echo 残りなし; fi
