@@ -41,3 +41,21 @@ jobs:
         run: |
           E=test/net-win.exe; if [ "$RUNNER_OS" = macOS ]; then E=test/net-mac; chmod +x $E; fi
           python -u test/wan.py ${{ matrix.role }} $PWD/$E "${{ github.run_id }}-${{ matrix.pair }}"
+
+  near:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - run: git clone -q --depth 1 -b app-test-17 https://github.com/${{ github.repository }} work
+      - shell: bash
+        working-directory: work
+        env: {CRAFTLINK_NEAR: "1"}
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then T=test/near-mac; E=test/net-mac; else T=test/near-win.exe; E=test/net-win.exe; fi
+          chmod +x $T $E; export CRAFTLINK_NET="$PWD/$E"
+          ./$T -test.run 'TestNearReal|TestChildEnds' -test.v
+          sleep 3; if [ "$RUNNER_OS" = macOS ]; then ps ax | grep -i '[c]loudflared' && exit 1 || echo 残りなし; else tasklist | grep -i cloudflared && exit 1 || echo 残りなし; fi
