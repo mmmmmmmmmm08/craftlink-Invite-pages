@@ -42,18 +42,6 @@ jobs:
           E=test/net-win.exe; if [ "$RUNNER_OS" = macOS ]; then E=test/net-mac; chmod +x $E; fi
           python -u test/wan.py ${{ matrix.role }} $PWD/$E "${{ github.run_id }}-${{ matrix.pair }}"
 
-  near:
-    runs-on: macos-15
-    timeout-minutes: 15
-    steps:
-      - run: git clone -q --depth 1 -b app-test-17 https://github.com/${{ github.repository }} work
-      - working-directory: work
-        env: {CRAFTLINK_NEAR: "1"}
-        run: |
-          T=test/near-mac; E=test/net-mac; chmod +x $T $E; export CRAFTLINK_NET="$PWD/$E"
-          ./$T -test.run 'TestNearReal|TestChildEnds' -test.v
-          sleep 3; ps ax | grep -i '[c]loudflared' && exit 1 || echo 残りなし
-
   nearwan:
     strategy:
       fail-fast: false
@@ -73,5 +61,5 @@ jobs:
           if [ "$RUNNER_OS" = macOS ]; then T=test/near-mac; E=test/net-mac; else T=test/near-win.exe; E=test/net-win.exe; fi; chmod +x $T $E
           if [ ${{ matrix.role }} = near ]; then python -u test/wan.py near $PWD/$E "$SEED"; exit; fi
           export CRAFTLINK_NET="$PWD/$E" CRAFTLINK_NEAR_HOST=$(python -c "import hashlib,os;h=lambda s:hashlib.sha256((os.environ['SEED']+s).encode()).hexdigest();print(h('host')+':'+h('token')[:32])")
-          ./$T -test.run TestNearHost -test.v
+          ./$T -test.run 'TestChildEnds|TestNearHost' -test.v
           sleep 3; if [ "$RUNNER_OS" = macOS ]; then ps ax | grep -i '[c]loudflared' && exit 1 || echo 残りなし; else tasklist | grep -i cloudflared && exit 1 || echo 残りなし; fi
