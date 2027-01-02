@@ -106,4 +106,24 @@ print("アラート（重くないので出ない）:", a("/state")["load"] and 
 a("/restart"); wait("再起動で一度止まる", lambda: (lambda x: (not x["running"] or x["status"]["state"] != "running", x["status"]))(a("/state")), 120)
 wait("保存して再起動", lambda: (lambda x: (x["status"]["state"] == "running" and not x["busy"], [x["status"], x["logs"][-10:]]))(a("/state")), 600)
 a("/stop"); wait("停止", lambda: (lambda x: (not x["running"], x["logs"][-5:]))(a("/state")), 180)
+def quiet(what, p, b):
+    try: a(p, b)
+    except SystemExit as e: print("できない", what, e); return
+    time.sleep(1); wait(what, idle, 300)
+for m in ("mouse-tweaks", "not-enough-animations", "entityculling", "controlling", "better-third-person", "ambientsounds"): quiet("画面専用Mod " + m, "/mod-add", {"ID": m})
+quiet("前提Mod", "/mod-add-missing", {})
+for n in ls("client-mods"): a("/move", {"from": "client-mods", "name": n})
+print("Aへ移した:", ls("mods")); print("チェック:", json.dumps(a("/check"), ensure_ascii=False)[:5000])
+for n in range(6):
+    a("/start", {"force": True}); time.sleep(3)
+    wait("起動か失敗", lambda: (lambda x: (x["status"]["state"] == "running" or not x["running"] and not x["busy"], x["logs"][-5:]))(a("/state")), 400); time.sleep(25); s = a("/state")
+    L = [x for x in s["logs"] if "invalid dist" in x or "environment type SERVER" in x]; print("状態:", s["status"], "目印の行:", len(L), L[:4]); print("お知らせ:", s["notices"], json.dumps(s["screen"], ensure_ascii=False)); print("原因:", json.dumps(s["report"], ensure_ascii=False)[:3000])
+    if s["running"]:
+        if L: assert s["screen"] and (s["screen"]["items"] or s["screen"]["level"] == "ok")
+        assert not [x for x in s["notices"] if "画面専用" in x]; break
+    mv = [f for c in s["report"]["causes"] for f in c.get("move") or [x["file"] for x in c.get("files") or []]]; mv = [f for f in mv if f in ls("mods")]; print("移す:", mv)
+    if not mv: break
+    for f in dict.fromkeys(mv): a("/move", {"from": "mods", "name": f})
+if a("/state")["running"]: a("/stop"); wait("停止", lambda: (lambda x: (not x["running"], x["logs"][-5:]))(a("/state")), 180)
+print("チェック2:", json.dumps(a("/check"), ensure_ascii=False)[:4000])
 a("/quit"); time.sleep(3); print("すべてOK", loader or "forge", mc); os._exit(0)
