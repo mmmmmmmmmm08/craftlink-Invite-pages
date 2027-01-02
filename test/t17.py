@@ -110,7 +110,7 @@ def quiet(what, p, b):
     try: a(p, b)
     except SystemExit as e: print("できない", what, e); return
     time.sleep(1); wait(what, idle, 300)
-for m in ("mouse-tweaks", "not-enough-animations", "entityculling", "controlling", "better-third-person", "ambientsounds"): quiet("画面専用Mod " + m, "/mod-add", {"ID": m})
+for m in ("mouse-tweaks", "not-enough-animations", "entityculling", "controlling", "better-third-person", "ambientsounds") + (("create", "modernfix", "supplementaries", "immediatelyfast", "citadel", "alexs-mobs", "quark", "jei", "xaeros-minimap", "journeymap") if mc == "1.20.1" else ()): quiet("画面専用Mod " + m, "/mod-add", {"ID": m})
 quiet("前提Mod", "/mod-add-missing", {})
 for n in ls("client-mods"): a("/move", {"from": "client-mods", "name": n})
 print("Aへ移した:", ls("mods")); print("チェック:", json.dumps(a("/check"), ensure_ascii=False)[:5000])
@@ -119,8 +119,11 @@ allc = [n for n in ls("mods")]
 for n in range(7):
     a("/start", {"force": True}); time.sleep(3)
     wait("起動か失敗", lambda: (lambda x: (x["status"]["state"] == "running" or not x["running"] and not x["busy"], x["logs"][-5:]))(a("/state")), 400); time.sleep(20); s = a("/state")
-    L = [x for x in s["logs"] if "invalid dist" in x or "environment type SERVER" in x or "lwjgl" in x]; print("状態:", s["status"]["state"], "目印の行:", len(L), L[:4]); print("お知らせ:", s["notices"], json.dumps(s["screen"], ensure_ascii=False))
+    g = s["logs"]; g = g[max([i for i, x in enumerate(g) if "ModLauncher running" in x or "Loading Minecraft" in x] or [0]):]
+    L = [x for x in g if "invalid dist" in x or "environment type SERVER" in x or "lwjgl" in x]; print("状態:", s["status"]["state"], "目印の行:", len(L), L[:4]); print("お知らせ:", s["notices"], json.dumps(s["screen"], ensure_ascii=False))
     if s["running"]:
+        for i, x in enumerate(g):
+            if "invalid dist" in x: print("前後", *g[max(0, i - 2):i + 6], sep="\n  ")
         if L: assert s["screen"] and (s["screen"]["items"] or s["screen"]["level"] == "ok")
         assert not [x for x in s["notices"] or [] if "画面専用" in x]; break
     cs = s["report"]["causes"]; print("原因:", json.dumps(cs, ensure_ascii=False)[:2500])
