@@ -114,16 +114,24 @@ for m in ("mouse-tweaks", "not-enough-animations", "entityculling", "controlling
 quiet("前提Mod", "/mod-add-missing", {})
 for n in ls("client-mods"): a("/move", {"from": "client-mods", "name": n})
 print("Aへ移した:", ls("mods")); print("チェック:", json.dumps(a("/check"), ensure_ascii=False)[:5000])
-for n in range(6):
+put, bad = ls("client-mods"), []
+allc = [n for n in ls("mods")]
+for n in range(7):
     a("/start", {"force": True}); time.sleep(3)
-    wait("起動か失敗", lambda: (lambda x: (x["status"]["state"] == "running" or not x["running"] and not x["busy"], x["logs"][-5:]))(a("/state")), 400); time.sleep(25); s = a("/state")
-    L = [x for x in s["logs"] if "invalid dist" in x or "environment type SERVER" in x]; print("状態:", s["status"], "目印の行:", len(L), L[:4]); print("お知らせ:", s["notices"], json.dumps(s["screen"], ensure_ascii=False)); print("原因:", json.dumps(s["report"], ensure_ascii=False)[:3000])
+    wait("起動か失敗", lambda: (lambda x: (x["status"]["state"] == "running" or not x["running"] and not x["busy"], x["logs"][-5:]))(a("/state")), 400); time.sleep(20); s = a("/state")
+    L = [x for x in s["logs"] if "invalid dist" in x or "environment type SERVER" in x or "lwjgl" in x]; print("状態:", s["status"]["state"], "目印の行:", len(L), L[:4]); print("お知らせ:", s["notices"], json.dumps(s["screen"], ensure_ascii=False))
     if s["running"]:
         if L: assert s["screen"] and (s["screen"]["items"] or s["screen"]["level"] == "ok")
-        assert not [x for x in s["notices"] if "画面専用" in x]; break
-    mv = [f for c in s["report"]["causes"] for f in c.get("move") or [x["file"] for x in c.get("files") or []]]; mv = [f for f in mv if f in ls("mods")]; print("移す:", mv)
-    if not mv: break
-    for f in dict.fromkeys(mv): a("/move", {"from": "mods", "name": f})
+        assert not [x for x in s["notices"] or [] if "画面専用" in x]; break
+    cs = s["report"]["causes"]; print("原因:", json.dumps(cs, ensure_ascii=False)[:2500])
+    mv = [x["file"] for c in cs for x in c.get("files") or []][:1]; print("外すMod:", mv)
+    if not mv:
+        k = [i for i, x in enumerate(s["logs"]) if "xception" in x]; print("名前なし", *s["logs"][max(0, (k or [0])[0] - 15):][:90], sep="\n"); break
+    bad += mv
+    for f in ls("client-mods"): # 前の構成に自動で戻っているので、原因のMod以外をもう一度 A へ
+        if f not in bad: a("/move", {"from": "client-mods", "name": f})
+    for f in bad:
+        if f in ls("mods"): a("/move", {"from": "mods", "name": f})
 if a("/state")["running"]: a("/stop"); wait("停止", lambda: (lambda x: (not x["running"], x["logs"][-5:]))(a("/state")), 180)
 print("チェック2:", json.dumps(a("/check"), ensure_ascii=False)[:4000])
 a("/quit"); time.sleep(3); print("すべてOK", loader or "forge", mc); os._exit(0)
